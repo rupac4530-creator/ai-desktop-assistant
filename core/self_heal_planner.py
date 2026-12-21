@@ -1,4 +1,4 @@
-﻿# core/self_heal_planner.py
+# core/self_heal_planner.py
 """
 Self-Heal Planner - Converts diagnostic reports into ordered repair plans.
 Determines which actions can run automatically vs require user approval.

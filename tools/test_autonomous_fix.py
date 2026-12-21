@@ -1,4 +1,4 @@
-﻿# tools/test_autonomous_fix.py
+# tools/test_autonomous_fix.py
 """
 Tests for the autonomous coding system.
 Includes end-to-end auto-fix test with a simulated bug.

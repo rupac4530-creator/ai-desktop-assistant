@@ -1,4 +1,4 @@
-﻿# core/repair_engine.py
+# core/repair_engine.py
 """
 Repair Engine - Library of safe, idempotent repair actions.
 Each action snapshots state before running, has timeouts, and logs results.

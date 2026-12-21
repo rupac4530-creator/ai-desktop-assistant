@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Microphone Diagnostics Tool - Comprehensive audio device testing.
 Probes all audio input devices and finds a working one.

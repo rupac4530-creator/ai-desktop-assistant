@@ -1,4 +1,4 @@
-﻿# core/notify.py
+# core/notify.py
 """
 Notification helper for Full Autonomy system.
 Sends notifications via webhook, email, TTS, and HUD.

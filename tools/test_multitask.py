@@ -1,4 +1,4 @@
-﻿# tools/test_multitask.py
+# tools/test_multitask.py
 """
 Smoke test for multitask/orchestration functionality.
 Tests core system integration.

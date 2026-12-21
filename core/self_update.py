@@ -1,4 +1,4 @@
-﻿# core/self_update.py
+# core/self_update.py
 """
 Full Autonomy Self-Update System
 - No approval required for any updates

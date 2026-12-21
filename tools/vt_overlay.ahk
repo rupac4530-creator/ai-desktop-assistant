@@ -17,7 +17,7 @@ global assistant_started := false
         MsgBox, 4, AI Assistant, Assistant not running. Start it now?
         IfMsgBox, Yes
         {
-            Run, wscript.exe "E:\ai_desktop_assistant\start_admin.vbs",, Hide
+            Run, wscript.exe "%A_ScriptDir%\..\start_admin.vbs",, Hide
             Sleep, 3000
             TrayTip, AI Assistant, Assistant started!, 2
         }
@@ -60,7 +60,7 @@ return
     TrayTip, AI Assistant, Restarting..., 1
     Process, Close, python.exe
     Sleep, 1000
-    Run, wscript.exe "E:\ai_desktop_assistant\start_admin.vbs",, Hide
+    Run, wscript.exe "%A_ScriptDir%\..\start_admin.vbs",, Hide
     Sleep, 3000
     TrayTip, AI Assistant, Restarted!, 2
 return

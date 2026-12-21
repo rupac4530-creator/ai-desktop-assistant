@@ -1,4 +1,4 @@
-﻿# speech/text_to_speech.py
+# speech/text_to_speech.py
 """Text-to-speech with ElevenLabs (cloud) or local (pyttsx3) support."""
 
 import os
@@ -123,9 +123,9 @@ class TextToSpeech:
             else:
                 import subprocess
                 subprocess.run(['powershell', '-c',
-                    f'Add-Type -AssemblyName presentationCore; ' +
-                    f'\ = New-Object System.Windows.Media.MediaPlayer; ' +
-                    f'\.Open(\"{temp_path}\"); \.Play(); Start-Sleep -s 5'
+                    'Add-Type -AssemblyName presentationCore; '
+                    '$player = New-Object System.Windows.Media.MediaPlayer; '
+                    f'$player.Open("{temp_path}"); $player.Play(); Start-Sleep -s 5'
                 ], capture_output=True)
         finally:
             self._speaking = False
@@ -144,8 +144,12 @@ class TextToSpeech:
         anim_thread = threading.Thread(target=self._animate_mouth_loop, args=(len(text) * 0.05,))
         anim_thread.start()
 
-        safe_text = text.replace('"', "'").replace('\n', ' ')[:500]
-        cmd = f'Add-Type -AssemblyName System.Speech; \ = New-Object System.Speech.Synthesis.SpeechSynthesizer; \.Speak(\"{safe_text}\")'
+        safe_text = text.replace('"', "'").replace('$', '`$').replace('\n', ' ')[:500]
+        cmd = (
+            'Add-Type -AssemblyName System.Speech; '
+            '$synth = New-Object System.Speech.Synthesis.SpeechSynthesizer; '
+            f'$synth.Speak("{safe_text}")'
+        )
 
         try:
             subprocess.run(['powershell', '-Command', cmd], capture_output=True, timeout=30)

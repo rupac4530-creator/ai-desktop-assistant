@@ -1,4 +1,4 @@
-﻿# core/background_queue.py
+# core/background_queue.py
 """
 Background worker queue for async transcription and TTS.
 Prevents main thread blocking during heavy operations.

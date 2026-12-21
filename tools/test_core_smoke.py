@@ -1,4 +1,4 @@
-﻿# tools/test_core_smoke.py
+# tools/test_core_smoke.py
 """
 Core smoke tests for Full Autonomy validation.
 These tests must pass before any auto-apply.

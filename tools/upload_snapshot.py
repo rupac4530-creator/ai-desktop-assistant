@@ -1,4 +1,4 @@
-﻿# tools/upload_snapshot.py
+# tools/upload_snapshot.py
 """
 Upload latest snapshot to off-site URL.
 """

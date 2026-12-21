@@ -1,4 +1,4 @@
-﻿# core/model_selector.py
+# core/model_selector.py
 """
 Model Selector - Picks heavy vs light models based on DEVICE and available VRAM.
 Implements resource-aware model routing for the autonomous brain.

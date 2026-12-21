@@ -1,4 +1,4 @@
-﻿# core/task_planner.py
+# core/task_planner.py
 """
 Task Planner - Converts natural language requests into executable task plans.
 Integrates with TTS for plan preview announcements.

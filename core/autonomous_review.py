@@ -1,4 +1,4 @@
-﻿# core/autonomous_review.py
+# core/autonomous_review.py
 """
 Autonomous Review - Generates human-readable reports from logs.
 Creates daily digests and converts patch logs to reports.

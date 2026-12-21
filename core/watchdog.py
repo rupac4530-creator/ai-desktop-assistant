@@ -1,4 +1,4 @@
-﻿# core/watchdog.py
+# core/watchdog.py
 """
 Watchdog & Diagnostics Service - Continuously monitors health and performs rapid recovery.
 Polls components every 2-5s and triggers automatic repairs when problems are detected.

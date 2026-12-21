@@ -1,4 +1,4 @@
-﻿# speech/local_tts.py
+# speech/local_tts.py
 """
 Local TTS using pyttsx3 (Windows SAPI) with guaranteed audio playback.
 Includes proper logging and avatar lip-sync support.

@@ -1,6 +1,7 @@
 @echo off
 title AI Desktop Assistant with Overlay
-cd /d E:\ai_desktop_assistant
+cd /d "%~dp0"
+set "PYTHONPATH=%~dp0"
 
 echo ============================================
 echo    AI Desktop Assistant + Avatar Overlay
@@ -8,11 +9,13 @@ echo ============================================
 echo.
 
 REM Activate virtualenv
-call venv\Scripts\activate.bat
+if exist "venv\Scripts\activate.bat" call venv\Scripts\activate.bat
 
 REM Start the overlay AHK script first
 echo Starting overlay controller...
-start "" "C:\Program Files\AutoHotkey\AutoHotkey.exe" "E:\ai_desktop_assistant\tools\vt_overlay.ahk"
+if exist "C:\Program Files\AutoHotkey\AutoHotkey.exe" (
+    start "" "C:\Program Files\AutoHotkey\AutoHotkey.exe" "%~dp0tools\vt_overlay.ahk"
+)
 
 REM Wait a moment
 timeout /t 2 /nobreak >nul

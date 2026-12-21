@@ -1,4 +1,4 @@
-﻿# tools/test_watchdog.py
+# tools/test_watchdog.py
 """
 Tests for the Watchdog health monitoring system.
 """

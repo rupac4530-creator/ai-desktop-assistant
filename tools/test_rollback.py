@@ -1,4 +1,4 @@
-﻿# tools/test_rollback.py
+# tools/test_rollback.py
 """
 Test rollback functionality for Full Autonomy.
 """

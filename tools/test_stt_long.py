@@ -1,4 +1,4 @@
-﻿# tools/test_stt_long.py
+# tools/test_stt_long.py
 """
 Smoke test for STT (Speech-to-Text) system.
 Tests ASR initialization and basic functionality.

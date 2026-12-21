@@ -1,4 +1,4 @@
-﻿# E:\ai_desktop_assistant\speech\asr.py
+# E:\ai_desktop_assistant\speech\asr.py
 """
 Advanced Automatic Speech Recognition with:
 - CUDA detection cached at startup (no repeated DLL errors)

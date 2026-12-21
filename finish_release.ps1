@@ -1,5 +1,5 @@
 ﻿# -------------------- CONFIG (DO NOT CHANGE unless you MUST) --------------------
-$PROJECT_ROOT = "E:\ai_desktop_assistant"
+$PROJECT_ROOT = $PSScriptRoot
 $DEMO_SRC_PATH = "E:\temp\2C72E5A7710B4CAC8A67AA29FBC98E3C\OneDriveDeltaPatch\Bundle\Assets\freView\assets\demo_screenshot.png"
 $DEMO_DEST_PATH = Join-Path $PROJECT_ROOT "assets\demo_screenshot.png"
 $GITHUB_REPO_URL = "https://github.com/Bedanta/ai-desktop-assistant.git"

@@ -79,11 +79,11 @@ Issues = "https://github.com/rupac4530-creator/ai-desktop-assistant/issues"
 Changelog = "https://github.com/rupac4530-creator/ai-desktop-assistant/blob/main/CHANGELOG.md"
 
 [project.scripts]
-ai-assistant = "main:main"
+ai-assistant = "core.main_controller:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["speech*", "brain*", "core*", "tools*"]
+include = ["speech*", "brain*", "core*", "automation*", "avatar*", "config*", "memory*", "orchestrator*", "safety*", "ui*", "vision*", "tools*"]
 
 [tool.black]
 line-length = 100

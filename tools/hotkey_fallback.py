@@ -1,4 +1,4 @@
-﻿"""
+"""
 Python Hotkey Handler - Fallback when AHK doesn't work
 Run this script to enable Ctrl+Alt+H, Ctrl+Alt+Space, Ctrl+Alt+T hotkeys
 """

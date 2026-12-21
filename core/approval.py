@@ -1,4 +1,4 @@
-﻿# core/approval.py
+# core/approval.py
 """
 Approval Protocol - Handles user confirmation for dangerous actions.
 Supports voice and text approval with security tokens.

@@ -1,13 +1,16 @@
 @echo off
 title AI Desktop Assistant
-cd /d E:\ai_desktop_assistant\tools
+cd /d "%~dp0tools"
 
 echo Starting hotkey overlay...
-start "" "C:\Program Files\AutoHotkey\AutoHotkey.exe" "vt_overlay.ahk"
+if exist "C:\Program Files\AutoHotkey\AutoHotkey.exe" (
+    start "" "C:\Program Files\AutoHotkey\AutoHotkey.exe" "vt_overlay.ahk"
+)
 
-cd /d E:\ai_desktop_assistant
+cd /d "%~dp0"
+set "PYTHONPATH=%~dp0"
 echo Starting AI assistant...
-call venv\Scripts\activate.bat
+if exist "venv\Scripts\activate.bat" call venv\Scripts\activate.bat
 start "" python core\main_controller.py
 
 echo.

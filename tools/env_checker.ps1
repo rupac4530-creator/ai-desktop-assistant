@@ -1,7 +1,7 @@
-# env_checker.ps1 — checks Python, venv, pip requirements, .env keys, avatar WS
+﻿# env_checker.ps1 — checks Python, venv, pip requirements, .env keys, avatar WS
 # All installations go to E: drive; skips steps if already done.
 
-$root = "E:\ai_desktop_assistant"
+$root = Split-Path -Parent $PSScriptRoot
 $venv = Join-Path $root "venv"
 $envFile = Join-Path $root ".env"
 $envTemplate = Join-Path $root ".env.template"

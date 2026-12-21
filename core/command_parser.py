@@ -1,4 +1,4 @@
-﻿# core/command_parser.py
+# core/command_parser.py
 """
 Spell-tolerant command parsing with fuzzy matching.
 """

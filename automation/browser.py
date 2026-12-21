@@ -1,4 +1,4 @@
-﻿# automation/browser.py
+# automation/browser.py
 """Playwright browser automation with automatic headless fallback."""
 
 import asyncio

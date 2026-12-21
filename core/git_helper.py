@@ -1,4 +1,4 @@
-﻿# core/git_helper.py
+# core/git_helper.py
 """
 Git Helper - Provides Git operations for the autonomous coder.
 Handles branches, commits, snapshots, merges, and rollbacks.

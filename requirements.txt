@@ -1,8 +1,28 @@
-openai
-websocket-client
-requests
-python-dotenv
-pydub
-sounddevice
-langdetect
-faster-whisper
+# Core runtime dependencies
+faster-whisper>=1.0.0
+numpy>=1.24.0
+sounddevice>=0.4.6
+pyttsx3>=2.90
+keyboard>=0.13.5
+pyautogui>=0.9.54
+python-dotenv>=1.0.0
+requests>=2.31.0
+websocket-client>=1.6.0
+pydub>=0.25.1
+langdetect>=1.0.9
+openai>=1.0.0
+pystray>=0.19.5
+Pillow>=10.0.0
+
+# Optional feature dependencies (install as needed)
+# playwright>=1.40.0       # automation/browser.py
+# opencv-python>=4.8.0     # vision/
+# pytesseract>=0.3.10      # vision/ocr.py
+# mss>=9.0.1               # vision/screen_capture.py
+# pyaudio>=0.2.13          # mic fallback
+# webrtcvad>=2.0.10        # voice activity detection
+# noisereduce>=3.0.0       # speech denoising
+# soundfile>=0.12.1        # audio I/O
+# python-osc>=1.8.3        # avatar OSC
+# pygame>=2.5.0            # audio playback
+# ollama>=0.1.7            # Python Ollama client

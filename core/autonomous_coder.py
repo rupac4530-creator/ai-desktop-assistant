@@ -1,4 +1,4 @@
-﻿# core/autonomous_coder.py
+# core/autonomous_coder.py
 """
 Autonomous Coder - Analyzes issues and generates fixes autonomously.
 Implements the test-first, snapshot, apply, rollback cycle.

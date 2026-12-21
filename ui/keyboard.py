@@ -1,4 +1,4 @@
-﻿# ui/keyboard.py
+# ui/keyboard.py
 """
 Keyboard hotkey handler with toggle PTT + Enter stop support.
 Proper PTT state reset after each command to accept new recordings.

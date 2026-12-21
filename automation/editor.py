@@ -1,4 +1,4 @@
-﻿# automation/editor.py
+# automation/editor.py
 """File editing operations with backup, diff, and safe Git workflow."""
 
 import os

@@ -1,4 +1,4 @@
-﻿# orchestrator/manager.py
+# orchestrator/manager.py
 """Async job queue and task executor with robustness features."""
 
 import asyncio

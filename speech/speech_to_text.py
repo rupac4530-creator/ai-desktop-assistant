@@ -1,4 +1,4 @@
-﻿import pyaudio
+import pyaudio
 import wave
 import os
 import threading

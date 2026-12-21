@@ -42,7 +42,7 @@ copy .env.example .env        # Configure your settings
 
 1. **Start Ollama:** `ollama serve` (in separate terminal)
 2. **Launch:** Double-click `run_assistant_with_overlay.bat`
-3. **Speak:** Press `Ctrl+Shift+A`, say *"Open Chrome and search for Python tutorials"*
+3. **Speak:** Press `Ctrl+Alt+Space`, say *"Open Chrome and search for Python tutorials"* (or `Ctrl+Alt+T` to type a command)
 4. **Watch:** The assistant transcribes, thinks, and executes
 
 **Demo commands to try:**

@@ -1,4 +1,4 @@
-﻿# core/llm_brain.py
+# core/llm_brain.py
 """
 LLM Brain - The autonomous reasoning and code generation engine.
 Uses Ollama as the primary runtime with model routing based on task type.

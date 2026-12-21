@@ -1,4 +1,4 @@
-﻿# tools/test_ptt_toggle.py
+# tools/test_ptt_toggle.py
 """
 Smoke test for PTT (Push-to-Talk) toggle functionality.
 Tests keyboard and PTT state management.

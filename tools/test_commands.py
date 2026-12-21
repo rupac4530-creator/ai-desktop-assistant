@@ -1,4 +1,4 @@
-﻿# tools/test_commands.py
+# tools/test_commands.py
 """
 Test fuzzy command parsing with spell-tolerant matching.
 """

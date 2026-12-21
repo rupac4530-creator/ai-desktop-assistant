@@ -1,4 +1,4 @@
-﻿# core/main_controller.py
+# core/main_controller.py
 """
 Main controller for AI Desktop Assistant.
 Integrates self-healing, voice commands for repair, and automatic problem detection.

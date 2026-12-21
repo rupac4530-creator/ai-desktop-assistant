@@ -1,7 +1,11 @@
-﻿# Quick browser test without persistent context
+# Quick browser test without persistent context
 import asyncio
 from playwright.async_api import async_playwright
 import os
+
+from pathlib import Path
+
+SNAPSHOT_DIR = Path(__file__).resolve().parent.parent / 'logs' / 'snapshots'
 
 async def simple_youtube_test():
     print("Starting simple browser test...")
@@ -36,8 +40,8 @@ async def simple_youtube_test():
             await page.evaluate('document.querySelector("video").pause()')
             
             print("[6] Screenshot...")
-            os.makedirs('E:/ai_desktop_assistant/logs/snapshots', exist_ok=True)
-            await page.screenshot(path='E:/ai_desktop_assistant/logs/snapshots/multitask_result.png')
+            os.makedirs(SNAPSHOT_DIR, exist_ok=True)
+            await page.screenshot(path=str(SNAPSHOT_DIR / 'multitask_result.png'))
             
             print("SUCCESS!")
             return True
@@ -45,7 +49,8 @@ async def simple_youtube_test():
         except Exception as e:
             print(f"ERROR: {e}")
             try:
-                await page.screenshot(path='E:/ai_desktop_assistant/logs/snapshots/error.png')
+                os.makedirs(SNAPSHOT_DIR, exist_ok=True)
+                await page.screenshot(path=str(SNAPSHOT_DIR / 'error.png'))
             except:
                 pass
             return False

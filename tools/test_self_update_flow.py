@@ -1,4 +1,4 @@
-﻿# tools/test_self_update_flow.py
+# tools/test_self_update_flow.py
 """
 Test self-update flow for Full Autonomy validation.
 """

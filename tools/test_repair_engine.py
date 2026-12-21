@@ -1,4 +1,4 @@
-﻿# tools/test_repair_engine.py
+# tools/test_repair_engine.py
 """
 Tests for the RepairEngine repair actions system.
 """
