@@ -87,7 +87,6 @@ def check_ollama():
     
     # Check if ollama is running
     try:
-        import urllib.request
         req = urllib.request.Request("http://localhost:11434/api/tags")
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read())

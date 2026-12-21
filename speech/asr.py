@@ -165,6 +165,18 @@ def check_cuda_available() -> bool:
             print("[ASR] No CUDA devices found")
             return False
 
+        # Verify cuBLAS shared library is actually loadable before committing to CUDA
+        if sys.platform == "win32":
+            import ctypes
+
+            try:
+                ctypes.WinDLL("cublas64_12.dll")
+            except OSError:
+                _cuda_available = False
+                log_improvement("CUDA status: unavailable (cublas64_12.dll missing) -> using CPU fallback")
+                print("[ASR] CUDA unavailable (cublas64_12.dll missing) - using CPU")
+                return False
+
         # Try to actually load a tiny test to verify cuBLAS
         try:
             test_model = WhisperModel("tiny", device="cuda", compute_type="float16")
@@ -506,22 +518,36 @@ class ASREngine:
             self._ready_for_ptt = True
             return ("", 0.0)
 
-        # Save to temp file
-        temp_path = None
+        # Transcribe directly from in-memory float32 numpy array (avoids PyAV 19+ crash & temp I/O)
         try:
-            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
-                temp_path = f.name
-
             audio_float = audio.astype(np.float32) / 32768.0
-            sf.write(temp_path, audio_float, SAMPLE_RATE)
+            if audio_float.ndim > 1:
+                audio_float = audio_float.mean(axis=1)
 
             # Transcribe
             start_time = time.time()
-            log_debug(f"Transcription started")
+            log_debug("Transcription started")
 
-            segments, info = self.model.transcribe(
-                temp_path, beam_size=5, language="en", vad_filter=True, word_timestamps=True
-            )
+            try:
+                segments, info = self.model.transcribe(
+                    audio_float, beam_size=5, language="en", vad_filter=True, word_timestamps=True
+                )
+                segments = list(segments)
+            except Exception as cuda_err:
+                err_lower = str(cuda_err).lower()
+                if self.device == "cuda" and any(k in err_lower for k in ("cublas", "cudnn", "cuda", "not found")):
+                    print(f"[ASR] CUDA runtime failed ({cuda_err}) - falling back to CPU ({STT_MODEL_CPU})")
+                    log_improvement(f"Runtime CUDA fallback to CPU: {cuda_err}")
+                    self.device = "cpu"
+                    self.model_name = STT_MODEL_CPU
+                    self.compute_type = "int8"
+                    self.model = WhisperModel(self.model_name, device="cpu", compute_type="int8")
+                    segments, info = self.model.transcribe(
+                        audio_float, beam_size=5, language="en", vad_filter=True, word_timestamps=True
+                    )
+                    segments = list(segments)
+                else:
+                    raise
 
             text_parts = []
             confidences = []
@@ -546,22 +572,11 @@ class ASREngine:
             # Log to file
             stt_logger.info(f"duration={audio_duration:.1f}s | conf={avg_confidence:.2f} | text={text}")
 
-            if temp_path:
-                try:
-                    os.unlink(temp_path)
-                except:
-                    pass
-
             return (text, avg_confidence)
 
         except Exception as e:
             print(f"[ASR] Transcription error: {e}")
             log_debug(f"Transcription error: {e}")
-            if temp_path:
-                try:
-                    os.unlink(temp_path)
-                except:
-                    pass
             return ("", 0.0)
         finally:
             self._ready_for_ptt = True

@@ -142,8 +142,6 @@ Details:
 
 def _speak_notification(event_type: str, summary: str):
     """Speak notification via TTS."""
-    global _tts
-    
     # Map event types to brief spoken phrases
     phrases = {
         "update_check": "Checking for updates.",
