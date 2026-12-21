@@ -99,12 +99,12 @@ Output the JSON plan:"""
     # Parse response
     try:
         text = response.text
-        if "`json" in text:
-            match = re.search(r"`json\n(.*?)`", text, re.DOTALL)
+        if "```json" in text:
+            match = re.search(r"```json\s*\n(.*?)```", text, re.DOTALL)
             if match:
                 text = match.group(1)
-        elif "`" in text:
-            match = re.search(r"`\n?(.*?)`", text, re.DOTALL)
+        elif "```" in text:
+            match = re.search(r"```\s*\n?(.*?)```", text, re.DOTALL)
             if match:
                 text = match.group(1)
         

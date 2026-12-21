@@ -56,7 +56,10 @@ class AvatarWSClient:
         try:
             self.ws = websocket.create_connection(WS_URL, timeout=5)
             print(f"[Avatar] Connected to VTube Studio at {WS_URL}")
-            return self._authenticate()
+            if self._authenticate():
+                return True
+            self.close()
+            return False
         except Exception as e:
             print(f"[Avatar] Connection failed: {e}")
             return False

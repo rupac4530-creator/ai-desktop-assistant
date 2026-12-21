@@ -381,14 +381,17 @@ def create_listener(callback, stt_or_asr):
         asr = get_engine()
 
     _listener = KeyboardListener(callback, asr)
+    ready = threading.Event()
 
     def run():
         _listener.start()
+        ready.set()
         while _listener._running:
             time.sleep(0.1)
 
     t = threading.Thread(target=run, daemon=True)
     t.start()
+    ready.wait(timeout=2.0)
 
     return _listener
 

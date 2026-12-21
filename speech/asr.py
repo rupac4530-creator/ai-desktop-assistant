@@ -207,11 +207,13 @@ class ASREngine:
     """Advanced speech recognition engine with hold/toggle PTT."""
 
     def __init__(self, model_name: str = None, device: str = None):
-        # Check CUDA once at startup
-        self.cuda_available = check_cuda_available()
+        # Honor explicit device argument when provided; otherwise auto-detect
+        self.cuda_available = check_cuda_available() if device != "cpu" else False
+        self._last_error = None
+        self._stream_sample_rate = SAMPLE_RATE
 
-        # Choose device and model based on CUDA availability
-        if self.cuda_available:
+        # Choose device and model based on explicit request & CUDA availability
+        if (device == "cuda" or device is None) and self.cuda_available:
             self.device = "cuda"
             self.model_name = model_name or STT_MODEL
             self.compute_type = "float16"
@@ -247,6 +249,8 @@ class ASREngine:
         self.on_recording_start = None
         self.on_recording_stop = None
         self.on_transcription_complete = None
+        self.on_transcription_metric = None
+        self.on_mic_frame = None
         self.on_mic_error = None
         self.on_low_confidence = None
 
@@ -297,6 +301,11 @@ class ASREngine:
         if self._recording:
             self._frames.append(indata.copy())
             self._last_audio_time = time.time()
+            if self.on_mic_frame:
+                try:
+                    self.on_mic_frame()
+                except Exception:
+                    pass
 
             # Check max duration
             if self._record_start_time:
@@ -335,6 +344,7 @@ class ASREngine:
                 device=device_idx,  # Use specific device
             )
             self.stream.start()
+            self._stream_sample_rate = sample_rate
             log_debug(f"Audio stream started (device={device_idx}, rate={sample_rate})")
             print(f"[ASR] Audio stream started (device={device_idx})")
             return True
@@ -524,6 +534,16 @@ class ASREngine:
             if audio_float.ndim > 1:
                 audio_float = audio_float.mean(axis=1)
 
+            # Resample to 16 kHz if MIC_SAMPLE_RATE differs from Whisper's expected rate
+            stream_sr = getattr(self, "_stream_sample_rate", SAMPLE_RATE)
+            if stream_sr != SAMPLE_RATE and len(audio_float) > 1:
+                new_len = int(len(audio_float) * SAMPLE_RATE / stream_sr)
+                audio_float = np.interp(
+                    np.linspace(0, len(audio_float) - 1, new_len),
+                    np.arange(len(audio_float)),
+                    audio_float,
+                ).astype(np.float32)
+
             # Transcribe
             start_time = time.time()
             log_debug("Transcription started")
@@ -572,9 +592,16 @@ class ASREngine:
             # Log to file
             stt_logger.info(f"duration={audio_duration:.1f}s | conf={avg_confidence:.2f} | text={text}")
 
+            self._last_error = None
+            if self.on_transcription_metric:
+                try:
+                    self.on_transcription_metric(elapsed)
+                except Exception:
+                    pass
             return (text, avg_confidence)
 
         except Exception as e:
+            self._last_error = str(e)
             print(f"[ASR] Transcription error: {e}")
             log_debug(f"Transcription error: {e}")
             return ("", 0.0)

@@ -197,6 +197,10 @@ class HUDOverlay:
     
     def set_status(self, status: str):
         self.status_text = status
+
+    def set_message(self, message: Optional[str]):
+        """Alias used by KeyboardListener to update the HUD status line."""
+        self.status_text = message or "Ready"
     
     def set_step(self, step_num: int, total: int, description: str):
         self.step_num = step_num

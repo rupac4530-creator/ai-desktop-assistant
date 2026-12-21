@@ -97,7 +97,7 @@ except ImportError:
 
 # Self-repair voice command patterns
 REPAIR_COMMANDS = {
-    "diagnose": ["diagnose", "diagnostic", "status", "health check", "system status"],
+    "diagnose": ["diagnose", "diagnostic", "system status", "health check", "status"],
     "fix_mic": ["fix mic", "repair mic", "microphone not working", "can't hear me", "fix microphone"],
     "fix_speech": ["fix speech", "repair speech", "fix asr", "transcription not working", "fix recognition"],
     "fix_tts": ["fix tts", "repair tts", "fix voice", "you're not speaking", "can't hear you"],
@@ -143,7 +143,8 @@ class MainController:
         self.hud = get_hud() if HUD_AVAILABLE else None
         self.keyboard = None
 
-        # Self-healing components
+        # Self-healing components (initialized BEFORE keyboard so callbacks exist;
+        # keyboard reference is attached right after keyboard listener starts)
         self.watchdog = None
         self.repair_engine = None
         self.planner = None
@@ -167,6 +168,27 @@ class MainController:
                 print("[Main] Keyboard listener started")
             except Exception as e:
                 print(f"[Main] Keyboard listener failed: {e}")
+
+        # Wire live keyboard reference and health callbacks into watchdog/repair engine
+        if self.watchdog and self.repair_engine:
+            self.watchdog.set_components(
+                asr=self.asr,
+                keyboard=self.keyboard,
+                tts=self.tts,
+                avatar=self.avatar,
+                hud=self.hud,
+            )
+            self.repair_engine.set_components(
+                asr=self.asr,
+                tts=self.tts,
+                keyboard=self.keyboard,
+                avatar=self.avatar,
+            )
+            if self.asr:
+                self.asr.on_mic_frame = self.watchdog.record_mic_frame
+                self.asr.on_transcription_metric = self.watchdog.record_transcription
+            if self.tts:
+                self.tts.on_speak_success = self.watchdog.record_tts_success
 
         log_debug("Initialization complete")
 
@@ -241,7 +263,10 @@ class MainController:
         text_lower = text.lower().strip()
         for cmd_type, patterns in REPAIR_COMMANDS.items():
             for pattern in patterns:
-                if pattern in text_lower:
+                if pattern == "status":
+                    if text_lower in ("status", "system status", "assistant status", "check status"):
+                        return cmd_type, pattern
+                elif re.search(rf"\b{re.escape(pattern)}\b", text_lower):
                     return cmd_type, pattern
         return None, None
 
@@ -321,8 +346,13 @@ class MainController:
         elif cmd_type == "approve_pin":
             # Handle PIN spoken for pending actions
             if hasattr(self, "_pending_autopilot_shutdown") and self._pending_autopilot_shutdown:
+                configured_pin = os.getenv("APPROVAL_PIN", "").strip()
+                if not configured_pin:
+                    self._pending_autopilot_shutdown = False
+                    self._speak("APPROVAL_PIN is not configured in your dot env file, so autopilot cannot be disabled by voice.")
+                    return True
                 pin = self._extract_pin(text)
-                if pin == os.getenv("APPROVAL_PIN", ""):
+                if pin and pin == configured_pin:
                     self._pending_autopilot_shutdown = False
                     self._speak("PIN confirmed. Disabling autopilot.")
                     self._disable_autopilot()
@@ -349,14 +379,21 @@ class MainController:
 
     def _disable_autopilot(self):
         """Disable autopilot by running the kill-switch."""
-        import subprocess
         try:
-            # Update .env
+            # Update .env (create safely if missing)
             env_path = Path(__file__).parent.parent / ".env"
-            content = env_path.read_text()
-            content = content.replace("SELF_HEAL_AUTO_REPAIR=true", "SELF_HEAL_AUTO_REPAIR=false")
-            content = content.replace("SELF_UPDATE_AUTO_APPLY=true", "SELF_UPDATE_AUTO_APPLY=false")
-            env_path.write_text(content)
+            content = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
+            if "SELF_HEAL_AUTO_REPAIR=" in content:
+                content = re.sub(r"SELF_HEAL_AUTO_REPAIR\s*=\s*\S+", "SELF_HEAL_AUTO_REPAIR=false", content)
+            else:
+                content += ("\n" if content and not content.endswith("\n") else "") + "SELF_HEAL_AUTO_REPAIR=false\n"
+            if "SELF_UPDATE_AUTO_APPLY=" in content:
+                content = re.sub(r"SELF_UPDATE_AUTO_APPLY\s*=\s*\S+", "SELF_UPDATE_AUTO_APPLY=false", content)
+            else:
+                content += "SELF_UPDATE_AUTO_APPLY=false\n"
+            env_path.write_text(content, encoding="utf-8")
+            os.environ["SELF_HEAL_AUTO_REPAIR"] = "false"
+            os.environ["SELF_UPDATE_AUTO_APPLY"] = "false"
             
             # Log the action
             log_file = Path(__file__).parent.parent / "logs" / "autopilot_actions.log"
@@ -407,27 +444,54 @@ class MainController:
             self._speak("Sorry, I had trouble processing that.")
 
     def _try_quick_command(self, text: str) -> bool:
-        """Try quick command patterns."""
-        text_lower = text.lower()
+        """Try quick command patterns (supports compound 'open X and search Y')."""
+        text_lower = text.lower().strip()
 
-        # Open app
-        match = re.search(r'open\s+(youtube|notepad|calculator|chrome|spotify|discord|vscode)', text_lower)
+        # Split compound commands joined by " and " / " then " / ","
+        if re.search(r"(?:\band\b|\bthen\b|,)\s*(?:open|launch|start|search|find|google|volume)\b", text_lower):
+            parts = [p.strip() for p in re.split(r"(?:\band\b|\bthen\b|,)+", text_lower) if p.strip()]
+            if len(parts) > 1:
+                handled_any = False
+                for part in parts:
+                    if self._try_single_quick_command(part):
+                        handled_any = True
+                if handled_any:
+                    return True
+
+        return self._try_single_quick_command(text_lower)
+
+    def _try_single_quick_command(self, text_lower: str) -> bool:
+        """Handle a single quick command pattern."""
+        # Open app (covers full APP_REGISTRY + common aliases)
+        app_pattern = (
+            r"\b(?:open|launch|start)\s+"
+            r"(youtube|google|chatgpt|github|gmail|whatsapp|twitter|reddit|"
+            r"notepad|calculator|calc|paint|explorer|cmd|powershell|"
+            r"vs\s*code|vscode|chrome|firefox|edge|spotify|discord|steam|vlc)\b"
+        )
+        match = re.search(app_pattern, text_lower)
         if match:
-            app = match.group(1)
-            self._speak(f"Opening {app}.")
-            self.system.open_app(app)
+            app = match.group(1).replace(" ", "")
+            if app == "calc":
+                app = "calculator"
+            result = self.system.open_app(app)
+            if str(result).startswith("CONFIRMATION_REQUIRED"):
+                self._speak(result.replace("CONFIRMATION_REQUIRED:", "").strip())
+            else:
+                self._speak(f"Opening {app}.")
             return True
 
         # Search
-        match = re.search(r'search\s+(.+)', text_lower)
+        match = re.search(r"\b(?:search|google)(?:\s+(?:for|on\s+google\s+for))?\s+(.+)", text_lower)
         if match:
-            query = match.group(1)
-            self._speak(f"Searching for {query}.")
-            self.system.search_google(query)
-            return True
+            query = match.group(1).strip()
+            if query:
+                self._speak(f"Searching for {query}.")
+                self.system.search_google(query)
+                return True
 
         # Volume
-        match = re.search(r'volume\s+(up|down|mute)', text_lower)
+        match = re.search(r"\bvolume\s+(up|down|mute)\b", text_lower)
         if match:
             direction = match.group(1)
             self._speak(f"Volume {direction}.")
@@ -436,36 +500,77 @@ class MainController:
 
         return False
 
+    @staticmethod
+    def _extract_action_json(response: str):
+        """Extract the outermost JSON action object (handles nested params & code fences)."""
+        if not response:
+            return None
+        decoder = json.JSONDecoder()
+        for idx, ch in enumerate(response):
+            if ch != "{":
+                continue
+            try:
+                obj, _ = decoder.raw_decode(response, idx)
+                if isinstance(obj, dict) and "action" in obj:
+                    return obj
+            except json.JSONDecodeError:
+                continue
+        return None
+
     def _process_response(self, response: str):
-        """Process LLM response."""
-        try:
-            json_match = re.search(r'\{[^{}]+\}', response)
-            if json_match:
-                action = json.loads(json_match.group())
-                self._handle_action(action, response)
-                return
-        except:
-            pass
-        # Default: speak
+        """Process LLM response (nested JSON actions or spoken text)."""
+        action = self._extract_action_json(response)
+        if action is not None:
+            self._handle_action(action, response)
+            return
+        # Default: speak plain text
         self._speak(response)
 
     def _handle_action(self, action: dict, full_response: str):
-        """Handle action from LLM."""
-        act = action.get('action', '').upper()
-        params = action.get('params', {})
+        """Handle structured action from LLM."""
+        act = str(action.get("action", "")).upper()
+        params = action.get("params", {}) or {}
 
-        if act == 'OPEN_APP':
-            app = params.get('app', params.get('name', ''))
-            self._speak(f"Opening {app}.")
-            self.system.open_app(app)
-        elif act == 'SEARCH':
-            query = params.get('query', '')
-            self._speak(f"Searching {query}.")
-            self.system.search_google(query)
-        elif act == 'SPEAK':
-            self._speak(params.get('text', full_response))
+        if act == "OPEN_APP":
+            app = str(params.get("app", params.get("name", ""))).strip()
+            if app:
+                result = self.system.open_app(app)
+                if str(result).startswith("CONFIRMATION_REQUIRED"):
+                    self._speak(result.replace("CONFIRMATION_REQUIRED:", "").strip())
+                else:
+                    self._speak(f"Opening {app}.")
+        elif act == "OPEN_URL":
+            url = str(params.get("url", "")).strip()
+            if url:
+                self.system.open_url(url)
+                self._speak("Opening the link.")
+        elif act == "SEARCH":
+            query = str(params.get("query", "")).strip()
+            if query:
+                engine = str(params.get("engine", "google")).lower()
+                if engine == "youtube":
+                    self.system.search_youtube(query)
+                else:
+                    self.system.search_google(query)
+                self._speak(f"Searching {query}.")
+        elif act == "SET_EXPRESSION":
+            expr = str(params.get("expression", "")).strip()
+            if self.avatar and self.avatar.is_ready() and expr:
+                self.avatar.set_expression(expr)
+            self._speak(f"Got it, switching expression to {expr}." if expr else "Done.")
+        elif act == "TRIGGER_ANIMATION":
+            anim = str(params.get("animation", params.get("name", ""))).strip()
+            if self.avatar and self.avatar.is_ready() and anim:
+                self.avatar.trigger_hotkey(anim)
+            self._speak(f"Done." if not anim else f"Triggering {anim}.")
+        elif act == "SPEAK":
+            self._speak(str(params.get("text", "")))
         else:
-            self._speak(params.get('text', full_response))
+            fallback_text = params.get("text")
+            if fallback_text:
+                self._speak(str(fallback_text))
+            elif not full_response.strip().startswith("{"):
+                self._speak(full_response)
 
     def run(self):
         """Main run loop."""

@@ -2,6 +2,7 @@ import os
 import subprocess
 import webbrowser
 import time
+from urllib.parse import quote_plus
 
 try:
     import pyautogui
@@ -61,19 +62,26 @@ class SystemControl:
         print(f"[Action] {action}: {params} -> {result}")
     
     def _is_dangerous(self, action):
-        return action.lower() in DANGEROUS_ACTIONS
-    
+        if not action:
+            return False
+        action_lower = action.lower()
+        return any(pattern in action_lower for pattern in DANGEROUS_ACTIONS)
+
     def _is_allowed(self, app):
         if not ALLOWLIST:
             return True  # If no allowlist, allow all
         return app.lower() in ALLOWLIST
-    
+
     def open_app(self, app_name):
         if not app_name:
             return "No app specified"
-        
+
         app_lower = app_name.lower().strip()
-        
+
+        if self._is_dangerous(app_lower):
+            self._log_action('open_app', app_name, 'blocked_dangerous')
+            return f"CONFIRMATION_REQUIRED: '{app_name}' matches a restricted action and requires typed confirmation."
+
         # Check registry first
         if app_lower in APP_REGISTRY:
             target = APP_REGISTRY[app_lower]
@@ -81,11 +89,16 @@ class SystemControl:
                 return self.open_url(target)
             else:
                 return self._launch_app(target)
-        
+
         # Try as URL
         if app_lower.startswith('http'):
             return self.open_url(app_name)
-        
+
+        # Block arbitrary shell strings not present in allowlist/registry
+        if not self._is_allowed(app_lower):
+            self._log_action('open_app', app_name, 'blocked_not_allowlisted')
+            return f"CONFIRMATION_REQUIRED: '{app_name}' is not in the safe app allowlist."
+
         # Try as direct command
         return self._launch_app(app_name)
     
@@ -110,11 +123,11 @@ class SystemControl:
             return f"Failed to open URL: {e}"
     
     def search_google(self, query):
-        url = f"https://www.google.com/search?q={query.replace(' ', '+')}"
+        url = f"https://www.google.com/search?q={quote_plus(query)}"
         return self.open_url(url)
-    
+
     def search_youtube(self, query):
-        url = f"https://www.youtube.com/results?search_query={query.replace(' ', '+')}"
+        url = f"https://www.youtube.com/results?search_query={quote_plus(query)}"
         return self.open_url(url)
     
     def type_text(self, text):

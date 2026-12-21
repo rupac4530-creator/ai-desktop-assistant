@@ -264,9 +264,9 @@ class Executor:
         return True
 
     async def _handle_open_app(self, params: Dict) -> bool:
-        import subprocess
-        subprocess.Popen(params.get('name', ''), shell=True)
-        return True
+        from automation.system_control import get_system
+        res = get_system().open_app(params.get('name', ''))
+        return not str(res).startswith("CONFIRMATION_REQUIRED")
 
     async def _handle_youtube_search(self, params: Dict) -> int:
         browser = await self._ensure_browser()

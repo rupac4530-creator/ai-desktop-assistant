@@ -49,6 +49,8 @@ class LocalTTS:
         self._playback_complete = threading.Event()
         self.avatar = None
         self._speech_id = 0
+        self._last_duration = None
+        self.on_speak_success = None
 
         if PYTTSX3_AVAILABLE:
             try:
@@ -139,13 +141,23 @@ class LocalTTS:
 
                 try:
                     if self._engine:
-                        self._engine.say(text)
-                        self._engine.runAndWait()
+                        try:
+                            self._engine.say(text)
+                            self._engine.runAndWait()
+                        except Exception as engine_err:
+                            log_debug(f"pyttsx3 runtime error, falling back to SAPI PowerShell: {engine_err}")
+                            self._speak_powershell(text)
                     else:
                         # Fallback to PowerShell SAPI
                         self._speak_powershell(text)
-                    
+
                     elapsed = time.time() - start_time
+                    self._last_duration = elapsed
+                    if self.on_speak_success:
+                        try:
+                            self.on_speak_success()
+                        except Exception:
+                            pass
                     log_debug(f"TTS playback finished (id={current_id}): {elapsed:.1f}s")
                     print(f"[TTS] Finished speaking ({elapsed:.1f}s)")
                     

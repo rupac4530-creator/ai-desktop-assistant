@@ -210,8 +210,8 @@ class Watchdog:
                 name="tts", status=HealthStatus.FAILED, last_check=now, message="TTS engine not available"
             )
 
-        # Check for recent playback issues (0.1s is suspiciously fast)
-        if hasattr(self._tts, "_last_duration") and self._tts._last_duration < 0.5:
+        # Check for recent playback issues (0.1s after a real utterance is suspiciously fast)
+        if getattr(self._tts, "_last_duration", None) is not None and self._tts._last_duration < 0.5:
             return ComponentHealth(
                 name="tts",
                 status=HealthStatus.DEGRADED,
@@ -256,7 +256,10 @@ class Watchdog:
                 name="avatar", status=HealthStatus.UNKNOWN, last_check=now, message="Avatar not initialized"
             )
 
-        connected = hasattr(self._avatar, "ws") and self._avatar.ws is not None
+        connected = (
+            hasattr(self._avatar, "is_ready")
+            and self._avatar.is_ready()
+        )
         if not connected:
             return ComponentHealth(
                 name="avatar",
@@ -400,8 +403,8 @@ class Watchdog:
             try:
                 report = self.run_diagnostics()
 
-                # Auto-trigger repairs if enabled
-                if report.overall_status in [HealthStatus.FAILED, HealthStatus.DEGRADED]:
+                # Auto-trigger repairs ONLY when there are actionable recommendations
+                if report.recommendations and report.overall_status in [HealthStatus.FAILED, HealthStatus.DEGRADED]:
                     if self._repair_callback and os.getenv("SELF_HEAL_AUTO_REPAIR", "true").lower() == "true":
                         log_self_heal("Auto-triggering repair due to detected issues")
                         try:

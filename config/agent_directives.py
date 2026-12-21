@@ -8,9 +8,11 @@ These are AUTHORITATIVE - no debate, no fallbacks.
 # DIRECTIVE 1: Git Status (Verified - No Checks Needed)
 # ============================================================
 
+import shutil
+
 GIT_VERIFIED = True
 GIT_VERSION = "2.45.1.windows.1"
-GIT_PATH = "E:\\Git\\bin\\git.exe"
+GIT_PATH = shutil.which("git") or "git"
 
 GIT_DIRECTIVE = """
 Git is already installed and verified on this system.

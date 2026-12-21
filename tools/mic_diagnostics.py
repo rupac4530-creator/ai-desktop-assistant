@@ -152,7 +152,7 @@ def step_3_probe_devices(device_info: dict):
                             "sample_rate": sr,
                             "rms": float(rms),
                         }
-                        log(f"  âœ“ Device [{idx}] works at {sr}Hz (RMS: {rms:.1f})")
+                        log(f"  [OK] Device [{idx}] works at {sr}Hz (RMS: {rms:.1f})")
                     break
                     
             except Exception as e:
@@ -164,7 +164,7 @@ def step_3_probe_devices(device_info: dict):
         
         if not result["ok"]:
             result["error"] = "No valid audio captured at any sample rate"
-            log(f"  âœ— Device [{idx}] failed")
+            log(f"  [FAIL] Device [{idx}] failed")
         
         probe_results.append(result)
         
@@ -200,7 +200,7 @@ def step_4_fallback_attempts():
                 sd.wait()
                 rms = np.sqrt(np.mean(rec.astype(np.float32) ** 2))
                 if rms > 5:
-                    log(f"  âœ“ Fallback worked: RMS={rms:.1f}")
+                    log(f"  [OK] Fallback worked: RMS={rms:.1f}")
                     return {"ok": True, "config": config, "rms": float(rms)}
             except Exception as e:
                 log(f"    Failed: {e}")

@@ -9,7 +9,8 @@ VOICE_ID = os.getenv('ELEVENLABS_VOICE_ID','21m00Tcm4TlvDq8ikWAM')
 def speak_text(text, lang='en'):
     if not ELEVEN_KEY:
         # fallback: simple PowerShell speech
-        ps = f"Add-Type –AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Speak(\"{text}\")"
+        safe_text = text.replace('"', "'").replace('$', '`$').replace('\n', ' ')
+        ps = f'Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Speak("{safe_text}")'
         subprocess.Popen(['powershell','-Command',ps])
         return
 

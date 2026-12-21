@@ -8,6 +8,7 @@ import os
 import sys
 import time
 import threading
+import re
 from pathlib import Path
 from datetime import datetime
 from typing import Optional, Callable, Tuple
@@ -19,7 +20,14 @@ from core.watchdog import log_self_heal
 
 # Configuration
 APPROVAL_TIMEOUT = 15.0  # seconds
-APPROVAL_PIN = os.getenv("APPROVAL_PIN", "")  # Optional 4-digit code
+def _get_approval_pin() -> str:
+    """Read APPROVAL_PIN dynamically so load_dotenv() changes take effect."""
+    return os.getenv("APPROVAL_PIN", "").strip()
+
+
+def _phrase_matches(phrase: str, text_lower: str) -> bool:
+    """Match whole words/phrases so 'y' never matches inside 'deny' or 'anyway'."""
+    return bool(re.search(rf"\b{re.escape(phrase)}\b", text_lower))
 
 
 @dataclass
@@ -94,18 +102,19 @@ class ApprovalManager:
         self._cancel_timer()
 
         now = time.time()
+        configured_pin = _get_approval_pin()
         self._pending = ApprovalRequest(
             action=action,
             reason=reason,
             timestamp=now,
             expires=now + APPROVAL_TIMEOUT,
-            requires_pin=requires_pin or bool(APPROVAL_PIN)
+            requires_pin=requires_pin or bool(configured_pin)
         )
         self._callback_on_confirm = on_confirm
         self._callback_on_deny = on_deny
 
         # Speak the prompt
-        if requires_pin and APPROVAL_PIN:
+        if requires_pin and configured_pin:
             self._speak(f"I need your approval to {action}. Say 'approve' followed by your PIN, or 'cancel'.")
         else:
             self._speak(f"I need your approval to {action}. Say 'approve' to continue or 'cancel' to abort.")
@@ -142,46 +151,10 @@ class ApprovalManager:
             return False, ""
 
         text_lower = text.lower().strip()
-        words = text_lower.split()
+        configured_pin = _get_approval_pin()
 
-        # Check for PIN if required
-        if self._pending.requires_pin and APPROVAL_PIN:
-            # Look for PIN in response
-            pin_found = APPROVAL_PIN in text_lower.replace(" ", "")
-            if not pin_found:
-                # Check if this looks like a confirmation attempt
-                if any(phrase in text_lower for phrase in self.CONFIRM_PHRASES):
-                    self._speak("Please include your PIN to confirm this action.")
-                    return True, "need_pin"
-                # Not a confirmation attempt, let it pass through
-                return False, ""
-
-        # Check for confirmation
-        if any(phrase in text_lower for phrase in self.CONFIRM_PHRASES):
-            self._cancel_timer()
-            action = self._pending.action
-            callback = self._callback_on_confirm
-
-            # Log approval
-            self._log_approval(action, approved=True)
-
-            self._pending = None
-            self._callback_on_confirm = None
-            self._callback_on_deny = None
-
-            self._speak(f"Approved. Executing {action}.")
-            log_self_heal(f"User approved: {action}")
-
-            if callback:
-                try:
-                    callback()
-                except Exception as e:
-                    log_self_heal(f"Approval callback error: {e}", "ERROR")
-
-            return True, "approved"
-
-        # Check for denial
-        if any(phrase in text_lower for phrase in self.DENY_PHRASES):
+        # Check DENY BEFORE CONFIRM so "no, don't approve" always cancels safely
+        if any(_phrase_matches(phrase, text_lower) for phrase in self.DENY_PHRASES):
             self._cancel_timer()
             action = self._pending.action
             callback = self._callback_on_deny
@@ -203,6 +176,41 @@ class ApprovalManager:
                     log_self_heal(f"Denial callback error: {e}", "ERROR")
 
             return True, "denied"
+
+        is_confirm = any(_phrase_matches(phrase, text_lower) for phrase in self.CONFIRM_PHRASES)
+
+        # Check for PIN if required
+        if self._pending.requires_pin and configured_pin:
+            pin_found = configured_pin in text_lower.replace(" ", "")
+            if not pin_found:
+                if is_confirm:
+                    self._speak("Please include your PIN to confirm this action.")
+                    return True, "need_pin"
+                return False, ""
+
+        # Check for confirmation
+        if is_confirm:
+            self._cancel_timer()
+            action = self._pending.action
+            callback = self._callback_on_confirm
+
+            # Log approval
+            self._log_approval(action, approved=True)
+
+            self._pending = None
+            self._callback_on_confirm = None
+            self._callback_on_deny = None
+
+            self._speak(f"Approved. Executing {action}.")
+            log_self_heal(f"User approved: {action}")
+
+            if callback:
+                try:
+                    callback()
+                except Exception as e:
+                    log_self_heal(f"Approval callback error: {e}", "ERROR")
+
+            return True, "approved"
 
         # Not a clear response
         return False, ""

@@ -5,13 +5,11 @@ import time
 DB = os.path.join(os.path.dirname(__file__), 'memory_db.sqlite')
 
 def _conn():
-    first = not os.path.exists(DB)
     c = sqlite3.connect(DB)
-    if first:
-        cur = c.cursor()
-        cur.execute('CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT, last_updated INTEGER)')
-        cur.execute('CREATE TABLE embeddings (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT, vector BLOB, created INTEGER)')
-        c.commit()
+    cur = c.cursor()
+    cur.execute('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT, last_updated INTEGER)')
+    cur.execute('CREATE TABLE IF NOT EXISTS embeddings (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT, vector BLOB, created INTEGER)')
+    c.commit()
     return c
 
 def save_memory(key, value):

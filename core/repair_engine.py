@@ -129,8 +129,10 @@ class RepairEngine:
             if hasattr(self._asr, 'model'):
                 self._asr.model = None
             
-            # Reinitialize
-            if hasattr(self._asr, '_load_model'):
+            # Reinitialize using the actual ASREngine method name
+            if hasattr(self._asr, "_init_model"):
+                self._asr._init_model()
+            elif hasattr(self._asr, "_load_model"):
                 self._asr._load_model()
             
             # Verify
@@ -200,17 +202,21 @@ class RepairEngine:
         
         try:
             if self._tts:
-                # Stop current engine
-                if hasattr(self._tts, 'engine') and self._tts.engine:
+                # Stop current engine (LocalTTS uses _engine)
+                if hasattr(self._tts, '_engine') and self._tts._engine:
                     try:
-                        self._tts.engine.stop()
+                        self._tts._engine.stop()
                     except:
                         pass
-                
+
                 # Reinitialize
                 import pyttsx3
-                self._tts.engine = pyttsx3.init()
-                self._tts.engine.setProperty('rate', 175)
+                new_engine = pyttsx3.init()
+                new_engine.setProperty('rate', 175)
+                if hasattr(self._tts, '_engine'):
+                    self._tts._engine = new_engine
+                else:
+                    self._tts.engine = new_engine
                 
                 # Test
                 self._tts.speak("TTS restarted.", block=True)
@@ -258,6 +264,9 @@ class RepairEngine:
             return RepairAction("restart_audio_device", RepairResult.SKIPPED, 
                 "Circuit breaker: too many attempts", time.time() - start, None)
         
+        if self._asr and getattr(self._asr, "_recording", False):
+            return RepairAction("restart_audio_device", RepairResult.SKIPPED, "Recording in progress", time.time() - start, None)
+
         _audio_repair_attempts.append(now)
         log_self_heal(f"Action: restart_audio_device (attempt {len(_audio_repair_attempts)}/{AUDIO_REPAIR_MAX_ATTEMPTS})")
         snapshot = create_snapshot("restart_audio_device")
@@ -525,22 +534,22 @@ Please analyze the code and suggest a fix.
             return RepairAction("autonomous_fix", RepairResult.FAILED, str(e), time.time() - start, str(snapshot))
 
 
-# Enhanced execute_plan with autonomous fallback
-def execute_plan_with_autonomy(self, plan: List[Dict[str, Any]], issue_description: str = "") -> List[RepairAction]:
-    """Execute a repair plan with autonomous coder fallback."""
-    results = self.execute_plan(plan)
-    
-    # Check if we have repeated failures
-    failures = [r for r in results if r.result == RepairResult.FAILED]
-    if len(failures) >= 2:
-        log_self_heal(f"Multiple failures detected ({len(failures)}), escalating to autonomous coder")
-        failed_actions = [r.name for r in failures]
-        
-        # Try autonomous fix
-        auto_result = self.escalate_to_autonomous_coder(issue_description, failed_actions)
-        results.append(auto_result)
-    
-    return results
+    # Enhanced execute_plan with autonomous fallback
+    def execute_plan_with_autonomy(self, plan: List[Dict[str, Any]], issue_description: str = "") -> List[RepairAction]:
+        """Execute a repair plan with autonomous coder fallback."""
+        results = self.execute_plan(plan)
+
+        # Check if we have repeated failures
+        failures = [r for r in results if r.result == RepairResult.FAILED]
+        if len(failures) >= 2:
+            log_self_heal(f"Multiple failures detected ({len(failures)}), escalating to autonomous coder")
+            failed_actions = [r.name for r in failures]
+
+            # Try autonomous fix
+            auto_result = self.escalate_to_autonomous_coder(issue_description, failed_actions)
+            results.append(auto_result)
+
+        return results
 
 # Singleton
 _engine: Optional[RepairEngine] = None

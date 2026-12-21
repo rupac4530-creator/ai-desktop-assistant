@@ -137,7 +137,7 @@ def generate_code_patch(
     # Check rate limit
     now = datetime.now()
     global _patch_timestamps
-    _patch_timestamps = [t for t in _patch_timestamps if (now - t).seconds < 3600]
+    _patch_timestamps = [t for t in _patch_timestamps if (now - t).total_seconds() < 3600]
     if len(_patch_timestamps) >= MAX_PATCHES_PER_HOUR:
         return {
             "patch": "",
@@ -170,9 +170,9 @@ Rules:
 
 Target file to modify: {target_file}
 Current content:
-`
+```
 {target_content}
-`
+```
 
 Instruction: {instruction}
 
@@ -188,13 +188,13 @@ Generate a unified diff patch to accomplish this. Output ONLY the diff, no expla
     
     # Extract diff from response
     patch_text = response.text
-    # Try to extract code block if present
-    if "`diff" in patch_text:
-        match = re.search(r"`diff\n(.*?)`", patch_text, re.DOTALL)
+    # Try to extract fenced code block if present
+    if "```diff" in patch_text:
+        match = re.search(r"```diff\s*\n(.*?)```", patch_text, re.DOTALL)
         if match:
             patch_text = match.group(1)
-    elif "`" in patch_text:
-        match = re.search(r"`\n?(.*?)`", patch_text, re.DOTALL)
+    elif "```" in patch_text:
+        match = re.search(r"```\s*\n?(.*?)```", patch_text, re.DOTALL)
         if match:
             patch_text = match.group(1)
     
@@ -280,14 +280,14 @@ Output JSON with:
     )
     
     try:
-        # Try to parse JSON from response
+        # Try to parse fenced JSON from response
         text = response.text
-        if "`json" in text:
-            match = re.search(r"`json\n(.*?)`", text, re.DOTALL)
+        if "```json" in text:
+            match = re.search(r"```json\s*\n(.*?)```", text, re.DOTALL)
             if match:
                 text = match.group(1)
-        elif "`" in text:
-            match = re.search(r"`\n?(.*?)`", text, re.DOTALL)
+        elif "```" in text:
+            match = re.search(r"```\s*\n?(.*?)```", text, re.DOTALL)
             if match:
                 text = match.group(1)
         

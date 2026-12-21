@@ -1,6 +1,7 @@
 # safety/confirmations.py
 """Confirmation flows for dangerous operations."""
 
+import re
 import time
 import threading
 from typing import Callable, Optional
@@ -165,9 +166,16 @@ def is_dangerous_action(action_type: str) -> bool:
 
 
 def contains_dangerous_keywords(text: str) -> bool:
-    """Check if text contains dangerous keywords."""
+    """Check if text contains dangerous keywords using word boundaries for ASCII terms."""
     text_lower = text.lower()
-    return any(kw in text_lower for kw in DANGEROUS_KEYWORDS)
+    for kw in DANGEROUS_KEYWORDS:
+        clean = kw.strip()
+        if clean.isascii() and clean.replace(" ", "").isalnum():
+            if re.search(rf"\b{re.escape(clean)}\b", text_lower):
+                return True
+        elif kw in text_lower:
+            return True
+    return False
 
 
 def require_confirmation(func: Callable) -> Callable:

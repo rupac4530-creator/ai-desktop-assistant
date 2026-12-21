@@ -460,12 +460,12 @@ Output ONLY the JSON array, no other text."""
     # Parse plan
     try:
         plan_text = response.text
-        if "`json" in plan_text:
-            match = re.search(r"`json\n(.*?)`", plan_text, re.DOTALL)
+        if "```json" in plan_text:
+            match = re.search(r"```json\s*\n(.*?)```", plan_text, re.DOTALL)
             if match:
                 plan_text = match.group(1)
-        elif "`" in plan_text:
-            match = re.search(r"`\n?(.*?)`", plan_text, re.DOTALL)
+        elif "```" in plan_text:
+            match = re.search(r"```\s*\n?(.*?)```", plan_text, re.DOTALL)
             if match:
                 plan_text = match.group(1)
         
