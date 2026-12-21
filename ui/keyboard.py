@@ -34,9 +34,9 @@ except ImportError:
 
 # Configuration
 PTT_MODE = os.getenv("PTT_MODE", "toggle")
-PTT_HOTKEY = os.getenv("PTT_HOTKEY", "ctrl+alt+space")
-PTT_STOP_KEY = os.getenv("PTT_STOP_KEY", "Enter").lower()
-TYPE_HOTKEY = os.getenv("TYPE_HOTKEY", "ctrl+alt+t")
+PTT_HOTKEY = os.getenv("PTT_HOTKEY") or os.getenv("HOTKEY_PTT_START", "ctrl+alt+space")
+PTT_STOP_KEY = (os.getenv("PTT_STOP_KEY") or os.getenv("HOTKEY_PTT_STOP", "Enter")).lower()
+TYPE_HOTKEY = os.getenv("TYPE_HOTKEY") or os.getenv("HOTKEY_TOGGLE", "ctrl+alt+t")
 
 
 class KeyboardListener:

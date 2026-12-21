@@ -60,8 +60,8 @@ jobs:
           pip install -r requirements.txt
       
       - name: Run tests
-        run: pytest tests/ -v --cov=. --cov-report=xml
-        continue-on-error: true  # Tests optional for now
+        run: pytest tools/test_core_smoke.py tools/test_commands.py tools/test_repair_engine.py tools/test_rollback.py tools/test_watchdog.py -v
+        continue-on-error: true  # Hardware/audio tests remain optional
 
   build:
     name: Build Executable
@@ -85,7 +85,7 @@ jobs:
       
       - name: Build EXE
         run: |
-          pyinstaller --onefile --windowed --name AIDesktopAssistant --icon=assets/icon.ico main.py --add-data "models;models" --add-data ".env.example;."
+          pyinstaller --onefile --windowed --name AIDesktopAssistant core/main_controller.py --add-data ".env.example;."
         continue-on-error: true
       
       - name: Upload artifact

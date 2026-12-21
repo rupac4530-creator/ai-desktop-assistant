@@ -66,18 +66,13 @@ def normalize_text(text: str) -> str:
     # Lowercase
     text = text.lower().strip()
     
-    # Collapse spaced-out single letters (e.g., "T A N K" -> "tank")
-    # Pattern: single letters separated by spaces
-    spaced_pattern = r'\b([a-z])\s+([a-z])\s+([a-z])(?:\s+([a-z]))?(?:\s+([a-z]))?\b'
-    
+    # Collapse spaced-out single letters of any length (e.g., "S E A R C H" -> "search")
+    spaced_pattern = r'\b(?:[a-z]\s+)+[a-z]\b'
+
     def collapse_letters(match):
-        letters = [g for g in match.groups() if g]
-        return ''.join(letters)
-    
+        return match.group(0).replace(' ', '')
+
     text = re.sub(spaced_pattern, collapse_letters, text)
-    
-    # Also handle 2-letter spacing
-    text = re.sub(r'\b([a-z])\s+([a-z])\b', lambda m: m.group(1) + m.group(2), text)
     
     # Apply phonetic fixes
     words = text.split()

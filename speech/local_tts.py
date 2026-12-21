@@ -184,7 +184,7 @@ class LocalTTS:
         """Fallback using PowerShell SAPI."""
         import subprocess
 
-        safe_text = text.replace('"', "'").replace('\n', ' ').replace('', "'")
+        safe_text = text.replace('"', "'").replace('$', '`$').replace('\n', ' ')
         cmd = f'Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Speak("{safe_text}")'
 
         try:

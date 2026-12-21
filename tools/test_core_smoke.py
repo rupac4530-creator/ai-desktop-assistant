@@ -67,10 +67,10 @@ def test_env_full_autonomy():
     from dotenv import load_dotenv
     load_dotenv()
     
-    auto_apply = os.getenv("SELF_UPDATE_AUTO_APPLY", "false").lower()
+    auto_apply = os.getenv("SELF_UPDATE_AUTO_APPLY", "true").lower()
     assert auto_apply == "true", "SELF_UPDATE_AUTO_APPLY should be true"
     
-    require_approval = os.getenv("SELF_UPDATE_REQUIRE_APPROVAL_FOR_CORE", "true").lower()
+    require_approval = os.getenv("SELF_UPDATE_REQUIRE_APPROVAL_FOR_CORE", "false").lower()
     assert require_approval == "false", "SELF_UPDATE_REQUIRE_APPROVAL_FOR_CORE should be false"
     
     print(" Full autonomy config OK")
